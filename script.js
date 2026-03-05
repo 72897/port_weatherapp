@@ -1,4 +1,4 @@
-import { advice, airQuality, cityAt, dayName, describe, loadWeather, searchCities, toSpeed, toTemp } from "./weather.js";
+import { advice, airQuality, bestTime, cityAt, dayName, describe, loadWeather, searchCities, toSpeed, toTemp } from "./weather.js";
 
 const find = (name) => document.querySelector(`[data-${name}]`);
 const read = (key, fallback) => {
@@ -60,7 +60,13 @@ function render() {
   find("desc").textContent = `${label}, feels like ${toTemp(current.feels, metric)}`;
   find("icon").textContent = icon;
   find("save").textContent = saved.some((item) => item.id === city.id) ? "★ Saved" : "☆ Save";
-  find("tips").replaceChildren(...advice({ hours, uv: days[0].uv, aqi }).map((tip) => make("li", tip)));
+  const tips = advice({ hours, uv: days[0].uv, aqi });
+  const best = bestTime(hours);
+  if (best) {
+    const tomorrow = best.from.slice(0, 10) !== current.time.slice(0, 10);
+    tips.push(`Best time to be outside: ${tomorrow ? "tomorrow " : ""}from ${best.from.slice(11, 16)}, when it feels like ${toTemp(best.feels, metric)}.`);
+  }
+  find("tips").replaceChildren(...tips.map((tip) => make("li", tip)));
 
   const air = airQuality(aqi);
   const details = [

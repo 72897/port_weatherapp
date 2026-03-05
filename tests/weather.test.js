@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert";
-import { advice, airQuality, dayName, describe, loadWeather, searchCities, toSpeed, toTemp } from "../weather.js";
+import * as weather from "../weather.js";
+
+const { advice, airQuality, dayName, describe, loadWeather, searchCities, toSpeed, toTemp } = weather;
 
 const hour = (over) => ({ time: "2024-05-01T10:00", rain: 0, feels: 20, wind: 5, ...over });
 
@@ -53,4 +55,17 @@ test("hourly forecast starts at the current hour and survives missing air data",
 test("no matching city gives an empty list", async () => {
   globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
   assert.deepStrictEqual(await searchCities("zzzz"), []);
+});
+
+test("the best time is dry, mild and in daylight", () => {
+  const hours = [
+    hour({ time: "2026-01-20T12:00", feels: 35, isDay: true }),
+    hour({ time: "2026-01-20T16:00", feels: 24, isDay: true }),
+    hour({ time: "2026-01-20T17:00", feels: 23, isDay: true }),
+    hour({ time: "2026-01-20T20:00", feels: 22, isDay: false }),
+  ];
+  assert.strictEqual(weather.bestTime(hours).from, "2026-01-20T16:00");
+  assert.strictEqual(weather.bestTime(hours.map((item) => ({ ...item, rain: 80 }))), null);
+  assert.strictEqual(weather.bestTime(hours.map((item) => ({ ...item, feels: 45 }))), null);
+  assert.strictEqual(weather.bestTime([]), null);
 });

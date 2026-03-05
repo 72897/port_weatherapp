@@ -116,3 +116,18 @@ export const toTemp = (celsius, metric) => `${Math.round(metric ? celsius : cels
 export const toSpeed = (kmh, metric) => (metric ? `${Math.round(kmh)} km/h` : `${Math.round(kmh / 1.609344)} mph`);
 export const dayName = (date, index) =>
   index === 0 ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en", { weekday: "short", timeZone: "UTC" });
+
+// Lower is better: distance from 22 degrees, rain chance and wind above a light breeze
+const discomfort = (hour) => Math.abs(hour.feels - 22) + hour.rain * 0.4 + Math.max(0, hour.wind - 15) * 0.5;
+
+// The best two daylight hours in a row, or null when the whole day is unpleasant
+export function bestTime(hours) {
+  let best = null;
+  for (let i = 0; i + 1 < hours.length; i++) {
+    const pair = [hours[i], hours[i + 1]];
+    if (!pair.every((hour) => hour.isDay && hour.rain < 50)) continue;
+    const score = discomfort(pair[0]) + discomfort(pair[1]);
+    if (!best || score < best.score) best = { score, from: pair[0].time, feels: pair[0].feels };
+  }
+  return best && best.score <= 40 ? best : null;
+}
