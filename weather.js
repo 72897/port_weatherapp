@@ -131,3 +131,19 @@ export function bestTime(hours) {
   }
   return best && best.score <= 40 ? best : null;
 }
+
+const MOONS = [["New moon", "🌑"], ["Waxing crescent", "🌒"], ["First quarter", "🌓"], ["Waxing gibbous", "🌔"], ["Full moon", "🌕"], ["Waning gibbous", "🌖"], ["Last quarter", "🌗"], ["Waning crescent", "🌘"]];
+
+// Counts average moon months from a known new moon. Right to within about half a day.
+export function moonPhase(date) {
+  const MONTH = 29.530588853;
+  const days = (new Date(date).getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000;
+  const share = (((days / MONTH) % 1) + 1) % 1;
+  const [label, icon] = MOONS[Math.round(share * 8) % 8];
+  return { label, icon, light: Math.round(((1 - Math.cos(share * 2 * Math.PI)) / 2) * 100) };
+}
+
+export function dayLength(sunrise, sunset) {
+  const minutes = Math.round((Date.parse(`${sunset}Z`) - Date.parse(`${sunrise}Z`)) / 60000);
+  return minutes > 0 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : "-";
+}

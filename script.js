@@ -1,4 +1,4 @@
-import { advice, airQuality, bestTime, cityAt, dayName, describe, loadWeather, searchCities, toSpeed, toTemp } from "./weather.js";
+import { advice, airQuality, bestTime, cityAt, dayLength, dayName, describe, loadWeather, moonPhase, searchCities, toSpeed, toTemp } from "./weather.js";
 
 const find = (name) => document.querySelector(`[data-${name}]`);
 const read = (key, fallback) => {
@@ -69,6 +69,7 @@ function render() {
   find("tips").replaceChildren(...tips.map((tip) => make("li", tip)));
 
   const air = airQuality(aqi);
+  const moon = moonPhase(`${current.time}Z`);
   const details = [
     ["Wind", toSpeed(current.wind, metric)],
     ["Humidity", `${current.humidity}%`],
@@ -78,6 +79,8 @@ function render() {
     ["Air quality", air ? `${air.value} · ${air.label}` : "-", air?.color],
     ["Sunrise", days[0].sunrise.slice(11)],
     ["Sunset", days[0].sunset.slice(11)],
+    ["Daylight", dayLength(days[0].sunrise, days[0].sunset)],
+    ["Moon", `${moon.icon} ${moon.label}, ${moon.light}% lit`],
   ];
   find("details").replaceChildren(
     ...details.map(([name, value, color]) => {

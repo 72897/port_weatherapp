@@ -69,3 +69,17 @@ test("the best time is dry, mild and in daylight", () => {
   assert.strictEqual(weather.bestTime(hours.map((item) => ({ ...item, feels: 45 }))), null);
   assert.strictEqual(weather.bestTime([]), null);
 });
+
+test("knows full and new moons", () => {
+  // Dates from the almanac: full moon 3 January 2026 and 3 March 2026, new moon 18 January 2026
+  assert.strictEqual(weather.moonPhase("2026-01-03T10:00Z").label, "Full moon");
+  assert.strictEqual(weather.moonPhase("2026-03-03T11:00Z").label, "Full moon");
+  assert.strictEqual(weather.moonPhase("2026-01-18T20:00Z").label, "New moon");
+  assert.ok(weather.moonPhase("2026-01-03T10:00Z").light > 97);
+  assert.ok(weather.moonPhase("1999-12-22T18:00Z").light > 97); // before the starting point
+});
+
+test("the length of the day", () => {
+  assert.strictEqual(weather.dayLength("2026-01-20T07:14", "2026-01-20T17:49"), "10 h 35 min");
+  assert.strictEqual(weather.dayLength("2026-01-20T00:00", "2026-01-20T00:00"), "-"); // polar night
+});
