@@ -1,4 +1,4 @@
-import { advice, airQuality, bestTime, cityAt, dayLength, dayName, describe, loadWeather, moonPhase, searchCities, toSpeed, toTemp } from "./weather.js";
+import { advice, airQuality, bestTime, cityAt, dayLength, dayName, describe, loadNow, loadWeather, moonPhase, searchCities, toSpeed, toTemp } from "./weather.js";
 
 const find = (name) => document.querySelector(`[data-${name}]`);
 const read = (key, fallback) => {
@@ -145,11 +145,21 @@ function renderChart(hours) {
   draw("polyline", { points: points.map((point) => point.join(",")).join(" "), class: "line" });
 }
 
+let now = {}; // current weather of the saved cities by id
+
+async function refreshSaved() {
+  const cities = saved;
+  const list = await loadNow(cities).catch(() => []);
+  now = Object.fromEntries(list.map((item, i) => [cities[i].id, item]));
+  renderSaved();
+}
+
 function renderSaved() {
   find("saved").replaceChildren(
     ...saved.map((item) => {
       const row = make("li");
-      const button = make("button", item.name, "btn small");
+      const known = now[item.id];
+      const button = make("button", known ? `${item.name} ${describe(known.code, known.isDay).icon} ${toTemp(known.temp, metric)}` : item.name, "btn small");
       button.type = "button";
       button.addEventListener("click", () => show(item));
       row.append(button);
@@ -220,8 +230,10 @@ find("save").addEventListener("click", () => {
   saved = exists ? saved.filter((item) => item.id !== city.id) : [...saved, city];
   write("saved", saved);
   render();
+  refreshSaved();
 });
 
 render();
+refreshSaved();
 if (city) show(city);
 else notice("Search for a city or use your location");

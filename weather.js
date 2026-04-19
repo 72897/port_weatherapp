@@ -147,3 +147,14 @@ export function dayLength(sunrise, sunset) {
   const minutes = Math.round((Date.parse(`${sunset}Z`) - Date.parse(`${sunrise}Z`)) / 60000);
   return minutes > 0 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : "-";
 }
+
+// Current values for many places with a single request
+export async function loadNow(cities) {
+  if (!cities.length) return [];
+  const list = (key) => cities.map((city) => city[key]).join(",");
+  const data = await getJson(
+    `https://api.open-meteo.com/v1/forecast?latitude=${list("lat")}&longitude=${list("lon")}&current=temperature_2m,weather_code,is_day`
+  );
+  // One place comes back as an object, several as a list
+  return [data].flat().map(({ current }) => ({ temp: current.temperature_2m, code: current.weather_code, isDay: Boolean(current.is_day) }));
+}

@@ -83,3 +83,15 @@ test("the length of the day", () => {
   assert.strictEqual(weather.dayLength("2026-01-20T07:14", "2026-01-20T17:49"), "10 h 35 min");
   assert.strictEqual(weather.dayLength("2026-01-20T00:00", "2026-01-20T00:00"), "-"); // polar night
 });
+
+test("reads the weather of one or many places", async (t) => {
+  const place = (temp) => ({ current: { temperature_2m: temp, weather_code: 1, is_day: 0 } });
+  const cities = [{ lat: 1, lon: 2 }, { lat: 3, lon: 4 }];
+  const answer = (body) => t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(body)));
+  let mock = answer([place(10), place(20)]);
+  assert.deepStrictEqual((await weather.loadNow(cities)).map((item) => item.temp), [10, 20]);
+  assert.match(mock.mock.calls[0].arguments[0], /latitude=1,3&longitude=2,4/);
+  answer(place(5));
+  assert.deepStrictEqual(await weather.loadNow(cities.slice(0, 1)), [{ temp: 5, code: 1, isDay: false }]);
+  assert.deepStrictEqual(await weather.loadNow([]), []);
+});

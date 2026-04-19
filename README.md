@@ -18,7 +18,8 @@ Weather sites show many numbers and many ads. Most people only want to know what
 - Air quality and UV index
 - Plain advice, such as taking an umbrella or using sunscreen
 - The best two hours to be outside in the next day
-- Search with suggestions, saved cities and "use my location"
+- Search with suggestions and "use my location"
+- Saved cities with their current weather next to each other
 - Celsius or Fahrenheit
 
 ## Built with
