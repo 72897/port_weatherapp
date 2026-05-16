@@ -1,0 +1,9 @@
+{
+  "name": "port-weatherapp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve .",
+    "test": "node --test tests/weather.test.js"
+  }
+}
