@@ -1,175 +1,218 @@
-const userTab = document.querySelector("[data-userWeather]");
-const searchTab = document.querySelector("[data-searchWeather]");
-const userContainer = document.querySelector(".weather-container");
+import { advice, airQuality, cityAt, dayName, describe, loadWeather, searchCities, toSpeed, toTemp } from "./weather.js";
 
-const grantAccessContainer = document.querySelector(
-  ".grant-location-container"
-);
-const searchForm = document.querySelector("[data-searchForm]");
-const loadingScreen = document.querySelector(".loading-container");
-const userInfoContainer = document.querySelector(".user-info-container");
+const find = (name) => document.querySelector(`[data-${name}]`);
+const read = (key, fallback) => {
+  try {
+    return JSON.parse(localStorage.getItem(`weather.${key}`)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+const write = (key, value) => localStorage.setItem(`weather.${key}`, JSON.stringify(value));
 
-const errorContainer = document.querySelector(".error-container");
-const errorMessage = document.querySelector("[data-errorMessage]");
+let metric = read("metric", true);
+let saved = read("saved", []);
+let city = read("last", null);
+let weather = null;
+let request = 0; // ignores answers that arrive after a newer request
 
-//initially vairables need????
-
-let oldTab = userTab;
-const API_KEY = "d1845658f92b31c64bd94f06f7188c9c";
-oldTab.classList.add("current-tab");
-getfromSessionStorage();
-
-function showError(message) {
-  loadingScreen.classList.remove("active");
-  userInfoContainer.classList.remove("active");
-  errorMessage.innerText = message;
-  errorContainer.classList.add("active");
+function make(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
 }
 
-async function fetchWeather(query) {
-  const response = await fetch(
-    `https://api.openweathermap.org/data/2.5/weather?${query}&appid=${API_KEY}&units=metric`
+function notice(text, image = "location.png") {
+  find("notice").hidden = !text;
+  find("noticeText").textContent = text || "";
+  if (text) find("noticeImage").src = `./images/${image}`;
+}
+
+async function show(next) {
+  const id = ++request;
+  city = next;
+  find("suggestions").replaceChildren();
+  find("result").hidden = true;
+  notice("Loading...", "loading.gif");
+  try {
+    const data = await loadWeather(next);
+    if (id !== request) return;
+    weather = data;
+    write("last", next);
+    notice("");
+    find("result").hidden = false;
+    render();
+  } catch (error) {
+    if (id === request) notice(error.message, "not-found.png");
+  }
+}
+
+function render() {
+  find("units").textContent = metric ? "Show °F" : "Show °C";
+  renderSaved();
+  if (!weather) return;
+  const { current, hours, days, aqi } = weather;
+  const { label, icon } = describe(current.code, current.isDay);
+  find("city").textContent = city.name;
+  find("region").textContent = city.region;
+  find("temp").textContent = toTemp(current.temp, metric);
+  find("desc").textContent = `${label}, feels like ${toTemp(current.feels, metric)}`;
+  find("icon").textContent = icon;
+  find("save").textContent = saved.some((item) => item.id === city.id) ? "★ Saved" : "☆ Save";
+  find("tips").replaceChildren(...advice({ hours, uv: days[0].uv, aqi }).map((tip) => make("li", tip)));
+
+  const air = airQuality(aqi);
+  const details = [
+    ["Wind", toSpeed(current.wind, metric)],
+    ["Humidity", `${current.humidity}%`],
+    ["Clouds", `${current.clouds}%`],
+    ["Pressure", `${Math.round(current.pressure)} hPa`],
+    ["UV index", days[0].uv == null ? "-" : days[0].uv.toFixed(1)],
+    ["Air quality", air ? `${air.value} · ${air.label}` : "-", air?.color],
+    ["Sunrise", days[0].sunrise.slice(11)],
+    ["Sunset", days[0].sunset.slice(11)],
+  ];
+  find("details").replaceChildren(
+    ...details.map(([name, value, color]) => {
+      const box = make("div");
+      const strong = make("strong", value);
+      if (color) strong.style.color = color;
+      box.append(make("small", name), strong);
+      return box;
+    })
   );
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data?.message || "Unable to load weather information");
-  }
-  return data;
+  renderDays(days);
+  renderChart(hours);
 }
 
-function switchTab(newTab) {
-  if (newTab != oldTab) {
-    errorContainer.classList.remove("active");
-    oldTab.classList.remove("current-tab");
-    oldTab = newTab;
-    oldTab.classList.add("current-tab");
-
-    if (!searchForm.classList.contains("active")) {
-      //kya search form wala container is invisible, if yes then make it visible
-      userInfoContainer.classList.remove("active");
-      grantAccessContainer.classList.remove("active");
-      searchForm.classList.add("active");
-    } else {
-      //main pehle search wale tab pr tha, ab your weather tab visible karna h
-      searchForm.classList.remove("active");
-      userInfoContainer.classList.remove("active");
-      //ab main your weather tab me aagya hu, toh weather bhi display karna poadega, so let's check local storage first
-      //for coordinates, if we haved saved them there.
-      getfromSessionStorage();
-    }
-  }
+function renderDays(days) {
+  const low = Math.min(...days.map((day) => day.min));
+  const span = Math.max(...days.map((day) => day.max)) - low || 1;
+  find("days").replaceChildren(
+    ...days.map((day, index) => {
+      const row = make("li");
+      const info = describe(day.code);
+      const icon = make("span", info.icon);
+      icon.title = info.label;
+      const track = make("div", undefined, "range");
+      const bar = make("div");
+      bar.style.marginLeft = `${((day.min - low) / span) * 100}%`;
+      bar.style.width = `${((day.max - day.min) / span) * 100}%`;
+      track.append(bar);
+      row.append(make("span", dayName(day.date, index)), icon, make("small", `${day.rain}%`), make("span", toTemp(day.min, metric)), track, make("span", toTemp(day.max, metric)));
+      return row;
+    })
+  );
 }
 
-userTab.addEventListener("click", () => {
-  //pass clicked tab as input paramter
-  switchTab(userTab);
-});
-
-searchTab.addEventListener("click", () => {
-  //pass clicked tab as input paramter
-  switchTab(searchTab);
-});
-
-//check if cordinates are already present in session storage
-function getfromSessionStorage() {
-  const localCoordinates = sessionStorage.getItem("user-coordinates");
-  if (!localCoordinates) {
-    //agar local coordinates nahi mile
-    grantAccessContainer.classList.add("active");
-  } else {
-    const coordinates = JSON.parse(localCoordinates);
-    fetchUserWeatherInfo(coordinates);
-  }
-}
-
-async function fetchUserWeatherInfo(coordinates) {
-  const { lat, lon } = coordinates;
-  // make grantcontainer invisible
-  grantAccessContainer.classList.remove("active");
-  errorContainer.classList.remove("active");
-  //make loader visible
-  loadingScreen.classList.add("active");
-
-  //API CALL
-  try {
-    const data = await fetchWeather(`lat=${lat}&lon=${lon}`);
-
-    loadingScreen.classList.remove("active");
-    userInfoContainer.classList.add("active");
-    renderWeatherInfo(data);
-  } catch (err) {
-    showError(err.message);
-  }
-}
-
-function renderWeatherInfo(weatherInfo) {
-  //fistly, we have to fethc the elements
-
-  const cityName = document.querySelector("[data-cityName]");
-  const countryIcon = document.querySelector("[data-countryIcon]");
-  const desc = document.querySelector("[data-weatherDesc]");
-  const weatherIcon = document.querySelector("[data-weatherIcon]");
-  const temp = document.querySelector("[data-temp]");
-  const windspeed = document.querySelector("[data-windspeed]");
-  const humidity = document.querySelector("[data-humidity]");
-  const cloudiness = document.querySelector("[data-cloudiness]");
-
-  //fetch values from weatherINfo object and put it UI elements
-  cityName.innerText = weatherInfo?.name;
-  countryIcon.src = `https://flagcdn.com/144x108/${weatherInfo?.sys?.country?.toLowerCase()}.png`;
-  desc.innerText = weatherInfo?.weather?.[0]?.description;
-  weatherIcon.src = `https://openweathermap.org/img/w/${weatherInfo?.weather?.[0]?.icon}.png`;
-  temp.innerText = `${weatherInfo?.main?.temp} °C`;
-  windspeed.innerText = `${weatherInfo?.wind?.speed} m/s`;
-  humidity.innerText = `${weatherInfo?.main?.humidity}%`;
-  cloudiness.innerText = `${weatherInfo?.clouds?.all}%`;
-}
-
-function getLocation() {
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(showPosition, () =>
-      showError("Location access was denied")
-    );
-  } else {
-    showError("Geolocation is not supported by this browser");
-  }
-}
-
-function showPosition(position) {
-  const userCoordinates = {
-    lat: position.coords.latitude,
-    lon: position.coords.longitude,
+function renderChart(hours) {
+  const step = 44;
+  const width = step * hours.length;
+  const height = 170;
+  const svg = find("chart");
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  svg.replaceChildren();
+  const draw = (tag, attributes, text) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    if (text !== undefined) node.textContent = text;
+    svg.append(node);
   };
-
-  sessionStorage.setItem("user-coordinates", JSON.stringify(userCoordinates));
-  fetchUserWeatherInfo(userCoordinates);
+  const temps = hours.map((hour) => hour.temp);
+  const min = Math.min(...temps);
+  const span = Math.max(...temps) - min || 1;
+  const points = temps.map((temp, i) => [step * (i + 0.5), 95 - ((temp - min) / span) * 65]);
+  hours.forEach((hour, i) => {
+    const x = step * (i + 0.5);
+    const bar = hour.rain * 0.3;
+    draw("rect", { x: x - 12, y: 135 - bar, width: 24, height: bar, class: "rain" });
+    if (hour.rain) draw("text", { x, y: 131 - bar, class: "muted" }, `${hour.rain}%`);
+    draw("text", { x, y: points[i][1] - 9 }, toTemp(hour.temp, metric));
+    draw("text", { x, y: 155, class: "muted" }, i ? hour.time.slice(11, 13) : "Now");
+  });
+  draw("polyline", { points: points.map((point) => point.join(",")).join(" "), class: "line" });
 }
 
-const grantAccessButton = document.querySelector("[data-grantAccess]");
-grantAccessButton.addEventListener("click", getLocation);
+function renderSaved() {
+  find("saved").replaceChildren(
+    ...saved.map((item) => {
+      const row = make("li");
+      const button = make("button", item.name, "btn small");
+      button.type = "button";
+      button.addEventListener("click", () => show(item));
+      row.append(button);
+      return row;
+    })
+  );
+}
 
-const searchInput = document.querySelector("[data-searchInput]");
+function renderSuggestions(cities) {
+  find("suggestions").replaceChildren(
+    ...cities.map((item) => {
+      const row = make("li");
+      const button = make("button", `${item.name}, ${item.region}`);
+      button.type = "button";
+      button.addEventListener("click", () => show(item));
+      row.append(button);
+      return row;
+    })
+  );
+}
 
-searchForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  let cityName = searchInput.value.trim();
-
-  if (cityName === "") return;
-  else fetchSearchWeatherInfo(cityName);
+let timer;
+let lastSearch = 0;
+find("searchInput").addEventListener("input", (event) => {
+  clearTimeout(timer);
+  const id = ++lastSearch;
+  const text = event.target.value.trim();
+  if (text.length < 2) return renderSuggestions([]);
+  timer = setTimeout(async () => {
+    const cities = await searchCities(text).catch(() => []);
+    if (id === lastSearch) renderSuggestions(cities);
+  }, 300);
 });
 
-async function fetchSearchWeatherInfo(city) {
-  errorContainer.classList.remove("active");
-  loadingScreen.classList.add("active");
-  userInfoContainer.classList.remove("active");
-  grantAccessContainer.classList.remove("active");
-
+find("searchForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  clearTimeout(timer);
+  lastSearch++;
+  const text = find("searchInput").value.trim();
+  if (!text) return;
   try {
-    const data = await fetchWeather(`q=${encodeURIComponent(city)}`);
-    loadingScreen.classList.remove("active");
-    userInfoContainer.classList.add("active");
-    renderWeatherInfo(data);
-  } catch (err) {
-    showError(err.message);
+    const [first] = await searchCities(text);
+    if (first) return show(first);
+    find("result").hidden = true;
+    notice(`No city called "${text}" was found`, "not-found.png");
+  } catch (error) {
+    notice(error.message, "not-found.png");
   }
-}
+});
+
+find("locate").addEventListener("click", () => {
+  if (!navigator.geolocation) return notice("This browser cannot share your location");
+  notice("Finding you...", "loading.gif");
+  navigator.geolocation.getCurrentPosition(
+    async ({ coords }) => show(await cityAt(coords.latitude, coords.longitude)),
+    () => notice(weather ? "Location access was denied" : "Location access was denied. Search for a city instead.")
+  );
+});
+
+find("units").addEventListener("click", () => {
+  metric = !metric;
+  write("metric", metric);
+  render();
+});
+
+find("save").addEventListener("click", () => {
+  const exists = saved.some((item) => item.id === city.id);
+  saved = exists ? saved.filter((item) => item.id !== city.id) : [...saved, city];
+  write("saved", saved);
+  render();
+});
+
+render();
+if (city) show(city);
+else notice("Search for a city or use your location");

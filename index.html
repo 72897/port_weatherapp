@@ -2,9 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Weather App</title>
+    <link rel="icon" href="./images/favicon.ico" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -14,97 +14,49 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <div class="wrapper">
-      <h1>Weather App</h1>
+    <main>
+      <header>
+        <h1>Weather App</h1>
+        <button type="button" class="btn small" data-units></button>
+      </header>
 
-      <div class="tab-container">
-        <p class="tab" data-userWeather>Your Weather</p>
-        <p class="tab" data-searchWeather>Search Weather</p>
+      <form data-searchForm role="search">
+        <input data-searchInput type="search" placeholder="Search for a city..." aria-label="City" autocomplete="off" />
+        <button class="btn" type="submit"><img src="./images/search.png" width="20" height="20" alt="Search" /></button>
+        <button class="btn" type="button" data-locate>My location</button>
+      </form>
+      <ul class="suggestions" data-suggestions></ul>
+      <ul class="saved" data-saved aria-label="Saved cities"></ul>
+
+      <div class="notice" data-notice role="status">
+        <img data-noticeImage width="110" height="110" alt="" />
+        <p data-noticeText></p>
       </div>
 
-      <div class="weather-container">
-        <!-- grant location container-->
-        <div class="sub-container grant-location-container">
-          <img
-            src="./images/location.png"
-            width="80"
-            height="80"
-            loading="lazy"
-          />
-          <p>Grant Location Access</p>
-          <p>Allow Access to get weather Information</p>
-          <button class="btn" type="submit" data-grantAccess>
-            Grant Access
-          </button>
-        </div>
-
-        <!-- search form -> form-container-->
-        <form class="form-container" data-searchForm>
-          <input placeholder="Search for City..." data-searchInput />
-          <button class="btn" type="submit">
-            <img
-              src="./images/search.png"
-              width="20"
-              height="20"
-              loading="lazy"
-            />
-          </button>
-        </form>
-
-        <!--- loading screen container -->
-        <div class="sub-container loading-container">
-          <img src="./images/loading.gif" width="150" height="150" />
-          <p>Loading</p>
-        </div>
-
-        <!-- error container -->
-        <div class="sub-container error-container">
-          <img src="./images/not-found.png" width="150" height="150" alt="" />
-          <p data-errorMessage></p>
-        </div>
-
-        <!-- show weather info -->
-        <div class="sub-container user-info-container">
-          <!--city name and Flag-->
-          <div class="name">
-            <p data-cityName></p>
-            <img data-countryIcon />
+      <div data-result hidden>
+        <section class="card now">
+          <div>
+            <h2 data-city></h2>
+            <p data-region></p>
+            <p class="temp" data-temp></p>
+            <p data-desc></p>
           </div>
-
-          <!-- weather descriptuion-->
-          <p data-weatherDesc></p>
-          <!--weather Icon-->
-          <img data-weatherIcon />
-          <!--temperature-->
-          <p data-temp></p>
-
-          <!--3 cards - parameters-->
-          <div class="parameter-container">
-            <!--card 1-->
-            <div class="parameter">
-              <img src="./images/wind.png" />
-              <p>windspeed</p>
-              <p data-windspeed></p>
-            </div>
-
-            <!--card 2-->
-            <div class="parameter">
-              <img src="./images/humidity.png" />
-              <p>humidity</p>
-              <p data-humidity></p>
-            </div>
-
-            <!--card 3-->
-            <div class="parameter">
-              <img src="./images/cloud.png" />
-              <p>Clouds</p>
-              <p data-cloudiness></p>
-            </div>
-          </div>
-        </div>
+          <div class="icon" data-icon></div>
+          <button type="button" class="btn small" data-save></button>
+        </section>
+        <ul class="tips" data-tips></ul>
+        <section class="card details" data-details></section>
+        <section class="card">
+          <h3>Next 24 hours</h3>
+          <div class="scroll"><svg data-chart role="img" aria-label="Temperature and rain chance for the next 24 hours"></svg></div>
+        </section>
+        <section class="card">
+          <h3>7 days</h3>
+          <ul class="days" data-days></ul>
+        </section>
+        <footer>Data by <a href="https://open-meteo.com/">Open-Meteo.com</a></footer>
       </div>
-    </div>
-
-    <script src="./script.js"></script>
+    </main>
+    <script type="module" src="./script.js"></script>
   </body>
 </html>
