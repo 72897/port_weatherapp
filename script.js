@@ -1,4 +1,4 @@
-import { advice, airQuality, bestTime, cityAt, dayLength, dayName, describe, loadNow, loadWeather, moonPhase, searchCities, toSpeed, toTemp } from "./weather.js";
+import { advice, airQuality, bestTime, cityAt, dayLength, dayName, describe, fromLink, loadNow, loadWeather, moonPhase, searchCities, toLink, toSpeed, toTemp } from "./weather.js";
 
 const find = (name) => document.querySelector(`[data-${name}]`);
 const read = (key, fallback) => {
@@ -233,6 +233,17 @@ find("save").addEventListener("click", () => {
   refreshSaved();
 });
 
+find("share").addEventListener("click", async () => {
+  const link = location.href.split("#")[0] + toLink(city);
+  find("share").textContent = await navigator.clipboard.writeText(link).then(() => "Link copied", () => "Not copied");
+  setTimeout(() => (find("share").textContent = "Share"), 1500);
+});
+
+const shared = fromLink(location.hash);
+if (shared) {
+  city = shared;
+  history.replaceState(null, "", location.pathname + location.search); // so a reload shows the last city again
+}
 render();
 refreshSaved();
 if (city) show(city);

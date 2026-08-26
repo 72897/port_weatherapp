@@ -95,3 +95,9 @@ test("reads the weather of one or many places", async (t) => {
   assert.deepStrictEqual(await weather.loadNow(cities.slice(0, 1)), [{ temp: 5, code: 1, isDay: false }]);
   assert.deepStrictEqual(await weather.loadNow([]), []);
 });
+
+test("a shared link gives the same city back", () => {
+  const city = { id: "28.61,77.2", name: "New Delhi & more", region: "Delhi, India", lat: 28.61, lon: 77.2 };
+  assert.deepStrictEqual(weather.fromLink(weather.toLink(city)), city);
+  for (const bad of ["", "#lat=1", "#lat=95&lon=1", "#lat=x&lon=2"]) assert.strictEqual(weather.fromLink(bad), null);
+});

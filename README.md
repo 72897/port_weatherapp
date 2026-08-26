@@ -21,6 +21,7 @@ Weather sites show many numbers and many ads. Most people only want to know what
 - Search with suggestions and "use my location"
 - Saved cities with their current weather next to each other
 - Celsius or Fahrenheit
+- Length of the day, phase of the moon, and a link to share a city
 
 ## Built with
 

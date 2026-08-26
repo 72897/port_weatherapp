@@ -158,3 +158,15 @@ export async function loadNow(cities) {
   // One place comes back as an object, several as a list
   return [data].flat().map(({ current }) => ({ temp: current.temperature_2m, code: current.weather_code, isDay: Boolean(current.is_day) }));
 }
+
+export function toLink(city) {
+  return `#${new URLSearchParams({ lat: city.lat, lon: city.lon, name: city.name, region: city.region })}`;
+}
+
+// Links can be edited by anybody, so the numbers are checked
+export function fromLink(hash) {
+  const values = new URLSearchParams(hash.replace(/^#/, ""));
+  const [lat, lon] = ["lat", "lon"].map((key) => (values.get(key) ? Number(values.get(key)) : NaN));
+  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
+  return { id: `${lat},${lon}`, name: (values.get("name") || "Shared place").slice(0, 80), region: (values.get("region") || "").slice(0, 120), lat, lon };
+}
