@@ -9,6 +9,9 @@ const searchForm = document.querySelector("[data-searchForm]");
 const loadingScreen = document.querySelector(".loading-container");
 const userInfoContainer = document.querySelector(".user-info-container");
 
+const errorContainer = document.querySelector(".error-container");
+const errorMessage = document.querySelector("[data-errorMessage]");
+
 //initially vairables need????
 
 let oldTab = userTab;
@@ -16,8 +19,27 @@ const API_KEY = "d1845658f92b31c64bd94f06f7188c9c";
 oldTab.classList.add("current-tab");
 getfromSessionStorage();
 
+function showError(message) {
+  loadingScreen.classList.remove("active");
+  userInfoContainer.classList.remove("active");
+  errorMessage.innerText = message;
+  errorContainer.classList.add("active");
+}
+
+async function fetchWeather(query) {
+  const response = await fetch(
+    `https://api.openweathermap.org/data/2.5/weather?${query}&appid=${API_KEY}&units=metric`
+  );
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.message || "Unable to load weather information");
+  }
+  return data;
+}
+
 function switchTab(newTab) {
   if (newTab != oldTab) {
+    errorContainer.classList.remove("active");
     oldTab.classList.remove("current-tab");
     oldTab = newTab;
     oldTab.classList.add("current-tab");
@@ -64,22 +86,19 @@ async function fetchUserWeatherInfo(coordinates) {
   const { lat, lon } = coordinates;
   // make grantcontainer invisible
   grantAccessContainer.classList.remove("active");
+  errorContainer.classList.remove("active");
   //make loader visible
   loadingScreen.classList.add("active");
 
   //API CALL
   try {
-    const response = await fetch(
-      `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`
-    );
-    const data = await response.json();
+    const data = await fetchWeather(`lat=${lat}&lon=${lon}`);
 
     loadingScreen.classList.remove("active");
     userInfoContainer.classList.add("active");
     renderWeatherInfo(data);
   } catch (err) {
-    loadingScreen.classList.remove("active");
-    //HW
+    showError(err.message);
   }
 }
 
@@ -95,13 +114,11 @@ function renderWeatherInfo(weatherInfo) {
   const humidity = document.querySelector("[data-humidity]");
   const cloudiness = document.querySelector("[data-cloudiness]");
 
-  console.log(weatherInfo);
-
   //fetch values from weatherINfo object and put it UI elements
   cityName.innerText = weatherInfo?.name;
-  countryIcon.src = `https://flagcdn.com/144x108/${weatherInfo?.sys?.country.toLowerCase()}.png`;
+  countryIcon.src = `https://flagcdn.com/144x108/${weatherInfo?.sys?.country?.toLowerCase()}.png`;
   desc.innerText = weatherInfo?.weather?.[0]?.description;
-  weatherIcon.src = `http://openweathermap.org/img/w/${weatherInfo?.weather?.[0]?.icon}.png`;
+  weatherIcon.src = `https://openweathermap.org/img/w/${weatherInfo?.weather?.[0]?.icon}.png`;
   temp.innerText = `${weatherInfo?.main?.temp} °C`;
   windspeed.innerText = `${weatherInfo?.wind?.speed} m/s`;
   humidity.innerText = `${weatherInfo?.main?.humidity}%`;
@@ -110,9 +127,11 @@ function renderWeatherInfo(weatherInfo) {
 
 function getLocation() {
   if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(showPosition);
+    navigator.geolocation.getCurrentPosition(showPosition, () =>
+      showError("Location access was denied")
+    );
   } else {
-    //HW - show an alert for no gelolocation support available
+    showError("Geolocation is not supported by this browser");
   }
 }
 
@@ -133,26 +152,24 @@ const searchInput = document.querySelector("[data-searchInput]");
 
 searchForm.addEventListener("submit", (e) => {
   e.preventDefault();
-  let cityName = searchInput.value;
+  let cityName = searchInput.value.trim();
 
   if (cityName === "") return;
   else fetchSearchWeatherInfo(cityName);
 });
 
 async function fetchSearchWeatherInfo(city) {
+  errorContainer.classList.remove("active");
   loadingScreen.classList.add("active");
   userInfoContainer.classList.remove("active");
   grantAccessContainer.classList.remove("active");
 
   try {
-    const response = await fetch(
-      `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`
-    );
-    const data = await response.json();
+    const data = await fetchWeather(`q=${encodeURIComponent(city)}`);
     loadingScreen.classList.remove("active");
     userInfoContainer.classList.add("active");
     renderWeatherInfo(data);
   } catch (err) {
-    //hW
+    showError(err.message);
   }
 }

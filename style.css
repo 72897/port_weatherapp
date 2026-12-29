@@ -101,6 +101,11 @@ h1 {
   display: none;
 }
 
+.error-container {
+  display: none;
+}
+
+.error-container.active,
 .loading-container.active {
   display: flex;
 }
